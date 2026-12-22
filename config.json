@@ -1,0 +1,111 @@
+{
+  "title": "승도리 데이터 대시보드",
+  "keep_days": 730,
+  "categories": [
+    {
+      "id": "materials", "name": "원자재",
+      "groups": [
+        {"name": "에너지", "items": [
+          {"name": "WTI 원유", "unit": "$/배럴", "yahoo": "CL=F"},
+          {"name": "브렌트유", "unit": "$/배럴", "yahoo": "BZ=F"},
+          {"name": "천연가스 (미국)", "unit": "$/MMBtu", "yahoo": "NG=F"},
+          {"name": "천연가스 (유럽 TTF)", "unit": "€/MWh", "yahoo": "TTF=F"},
+          {"name": "난방유", "unit": "$/갤런", "yahoo": "HO=F"},
+          {"name": "휘발유 (RBOB)", "unit": "$/갤런", "yahoo": "RB=F"},
+          {"name": "석탄 (호주)", "unit": "$/톤", "fred": "PCOALAUUSDM"},
+          {"name": "우라늄", "unit": "$/파운드", "fred": "PURANUSDM"}
+        ]},
+        {"name": "귀금속", "items": [
+          {"name": "금", "unit": "$/온스", "yahoo": "GC=F"},
+          {"name": "은", "unit": "$/온스", "yahoo": "SI=F"},
+          {"name": "백금", "unit": "$/온스", "yahoo": "PL=F"},
+          {"name": "팔라듐", "unit": "$/온스", "yahoo": "PA=F"}
+        ]},
+        {"name": "산업금속", "items": [
+          {"name": "구리", "unit": "$/파운드", "yahoo": "HG=F"},
+          {"name": "알루미늄", "unit": "$/톤", "yahoo": "ALI=F"},
+          {"name": "열연강판 (미국)", "unit": "$/톤", "yahoo": "HRC=F"},
+          {"name": "니켈", "unit": "$/톤", "fred": "PNICKUSDM"},
+          {"name": "아연", "unit": "$/톤", "fred": "PZINCUSDM"},
+          {"name": "납", "unit": "$/톤", "fred": "PLEADUSDM"},
+          {"name": "주석", "unit": "$/톤", "fred": "PTINUSDM"},
+          {"name": "철광석", "unit": "$/톤", "fred": "PIORECRUSDM"}
+        ]},
+        {"name": "기타 원자재", "items": [
+          {"name": "목재", "unit": "$/천 보드피트", "yahoo": "LBR=F"},
+          {"name": "면화", "unit": "¢/파운드", "yahoo": "CT=F"},
+          {"name": "천연고무", "unit": "¢/파운드", "fred": "PRUBBUSDM"},
+          {"name": "S&P GSCI 원자재지수", "unit": "포인트", "yahoo": "^SPGSCI"}
+        ]}
+      ]
+    },
+    {
+      "id": "food", "name": "음식료",
+      "groups": [
+        {"name": "곡물", "items": [
+          {"name": "옥수수", "unit": "¢/부셸", "yahoo": "ZC=F"},
+          {"name": "소맥 (SRW)", "unit": "¢/부셸", "yahoo": "ZW=F"},
+          {"name": "소맥 (HRW)", "unit": "¢/부셸", "yahoo": "KE=F"},
+          {"name": "대두", "unit": "¢/부셸", "yahoo": "ZS=F"},
+          {"name": "대두박", "unit": "$/숏톤", "yahoo": "ZM=F"},
+          {"name": "귀리", "unit": "¢/부셸", "yahoo": "ZO=F"},
+          {"name": "쌀 (조곡)", "unit": "$/cwt", "yahoo": "ZR=F"}
+        ]},
+        {"name": "유지류", "items": [
+          {"name": "대두유", "unit": "¢/파운드", "yahoo": "ZL=F"},
+          {"name": "팜유", "unit": "$/톤", "fred": "PPOILUSDM"},
+          {"name": "해바라기유", "unit": "$/톤", "fred": "PSUNOUSDM"},
+          {"name": "유채유", "unit": "$/톤", "fred": "PROILUSDM"}
+        ]},
+        {"name": "기호식품", "items": [
+          {"name": "커피 (아라비카)", "unit": "¢/파운드", "yahoo": "KC=F"},
+          {"name": "커피 (로부스타)", "unit": "¢/파운드", "fred": "PCOFFROBUSDM"},
+          {"name": "코코아", "unit": "$/톤", "yahoo": "CC=F"},
+          {"name": "설탕 (원당)", "unit": "¢/파운드", "yahoo": "SB=F"},
+          {"name": "오렌지주스", "unit": "¢/파운드", "yahoo": "OJ=F"},
+          {"name": "차", "unit": "¢/kg", "fred": "PTEAUSDM"}
+        ]},
+        {"name": "축산·유제품", "items": [
+          {"name": "생우", "unit": "¢/파운드", "yahoo": "LE=F"},
+          {"name": "비육우", "unit": "¢/파운드", "yahoo": "GF=F"},
+          {"name": "돈육", "unit": "¢/파운드", "yahoo": "HE=F"},
+          {"name": "닭고기", "unit": "¢/파운드", "fred": "PPOULTUSDM"},
+          {"name": "우유 (Class III)", "unit": "$/cwt", "yahoo": "DC=F"}
+        ]},
+        {"name": "수산·과일", "items": [
+          {"name": "연어", "unit": "$/kg", "fred": "PSALMUSDM"},
+          {"name": "새우", "unit": "$/kg", "fred": "PSHRIUSDM"},
+          {"name": "바나나", "unit": "$/톤", "fred": "PBANSOPUSDM"}
+        ]}
+      ]
+    },
+    {
+      "id": "semi", "name": "반도체",
+      "groups": [
+        {"name": "D램 현물가", "trendforce": "dram", "section": "DRAM Spot Price"},
+        {"name": "D램 고정거래가", "trendforce": "dram", "section": "DRAM Contract Price"},
+        {"name": "D램 모듈 현물가", "trendforce": "dram", "section": "Module Spot Price"},
+        {"name": "그래픽 D램 현물가", "trendforce": "dram", "section": "GDDR Spot Price"},
+        {"name": "낸드 현물가", "trendforce": "flash", "section": "NAND Flash Spot Price"},
+        {"name": "낸드 고정거래가", "trendforce": "flash", "section": "NAND Flash Contract Price in Memory Card/UFD"},
+        {"name": "낸드 웨이퍼 현물가", "trendforce": "flash", "section": "Wafer Spot Price"},
+        {"name": "메모리카드 현물가", "trendforce": "flash", "section": "Memory Card Spot Price"},
+        {"name": "PC용 SSD 고정거래가", "trendforce": "flash", "section": "PC-Client OEM SSD Contract Price"},
+        {"name": "반도체 지수·ETF", "items": [
+          {"name": "필라델피아 반도체지수", "unit": "포인트", "yahoo": "^SOX"},
+          {"name": "메모리 ETF (DRAM)", "unit": "$", "yahoo": "DRAM"},
+          {"name": "반도체 ETF (SMH)", "unit": "$", "yahoo": "SMH"}
+        ]},
+        {"name": "대표 종목", "items": [
+          {"name": "삼성전자", "unit": "원", "yahoo": "005930.KS"},
+          {"name": "SK하이닉스", "unit": "원", "yahoo": "000660.KS"},
+          {"name": "마이크론", "unit": "$", "yahoo": "MU"},
+          {"name": "샌디스크", "unit": "$", "yahoo": "SNDK"},
+          {"name": "TSMC (ADR)", "unit": "$", "yahoo": "TSM"},
+          {"name": "엔비디아", "unit": "$", "yahoo": "NVDA"},
+          {"name": "ASML (ADR)", "unit": "$", "yahoo": "ASML"}
+        ]}
+      ]
+    }
+  ]
+}
