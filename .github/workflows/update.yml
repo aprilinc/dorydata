@@ -1,0 +1,51 @@
+name: 승도리 데이터 대시보드 업데이트
+
+on:
+  schedule:
+    # 한국시간 07:10 / 12:10 / 16:10 / 20:10 (UTC 기준으로 적음)
+    - cron: "10 3,7,11,22 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 패키지 설치
+        run: pip install cryptography
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - name: 가격 수집 및 암호화
+        env:
+          DASH_PASSWORD: ${{ secrets.DASH_PASSWORD || secrets.DASH_PASSWOR }}  # 저장소에는 DASH_PASSWOR 로 등록되어 있음
+          PREV_BASE: ${{ steps.pages.outputs.base_url }}
+        run: python scripts/fetch_prices.py
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
