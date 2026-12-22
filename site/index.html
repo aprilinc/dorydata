@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>승도리 데이터 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root { color-scheme: light dark;
+    --bg: #f5f6f8; --card: #fff; --ink: #16181d; --sub: #5b6270; --mute: #6f7682; --line: #e3e6eb;
+    --accent: #1f5eff; --up: #d42c33; --down: #1a5fd6; }
+  @media (prefers-color-scheme: dark) { :root {
+    --bg: #0f1115; --card: #181b21; --ink: #eceef2; --sub: #a3a9b5; --mute: #8b92a0; --line: #2a2e36;
+    --accent: #5b8cff; --up: #ff7378; --down: #7aa7ff; } }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.45;
+    font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .up, .down { white-space: nowrap; } .up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--mute); }
+
+  #lock { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  #lockForm { width: 100%; max-width: 360px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 20px; padding: 36px 28px; }
+  #lockForm h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: -.02em; }
+  #lockForm p { margin: 0 0 22px; color: var(--sub); font-size: 14px; }
+  #pw { width: 100%; padding: 13px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; }
+  #lockForm label { display: flex; gap: 8px; align-items: center; padding: 14px 0; font-size: 14px; color: var(--sub); }
+  #unlockBtn { width: 100%; padding: 13px; border: 0; border-radius: 10px; background: #1f5eff; color: #fff; font-weight: 600; }
+  #unlockBtn:disabled { opacity: .6; }
+  #err { color: var(--up); font-size: 14px; min-height: 20px; margin-top: 12px; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 18px 48px; }
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 24px 0 14px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: -.03em; line-height: 1.2; }
+  #meta { color: var(--sub); font-size: 13px; margin-top: 6px; }
+  #logout { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 9px 13px; font-size: 13px; white-space: nowrap; }
+
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--bg); display: flex; flex-wrap: wrap; gap: 10px;
+    align-items: center; padding: 10px 0; }
+  #tabs { display: flex; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+  #tabs button { border: 0; background: none; padding: 10px 20px; border-radius: 9px; font-weight: 600; color: var(--sub); white-space: nowrap; }
+  #tabs button[aria-selected=true] { background: #1f5eff; color: #fff; }
+  #q { flex: 1 1 180px; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font-size: 16px; }
+
+  #movers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 14px; }
+  #movers section, .group { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  #movers section { padding: 14px 18px; }
+  h2 { font-size: 17px; margin: 0; letter-spacing: -.02em; }
+  #movers h2 { font-size: 14px; color: var(--sub); font-weight: 600; margin-bottom: 6px; }
+  #movers button { display: flex; width: 100%; justify-content: space-between; gap: 10px; border: 0; background: none; padding: 5px 0; text-align: left; }
+  #movers b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .group { margin-bottom: 14px; overflow: hidden; }
+  .group > div:first-child { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 15px 18px 11px; }
+  .group small { color: var(--mute); font-size: 12.5px; text-align: right; }
+  .row { display: grid; grid-template-columns: minmax(0, 1.7fr) 110px minmax(0, 1fr) 92px 74px 74px 74px;
+    gap: 12px; align-items: center; width: 100%; border: 0; border-top: 1px solid var(--line); background: none;
+    padding: 10px 18px; text-align: right; font-variant-numeric: tabular-nums; }
+  button.row:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  .row.head { font-size: 12.5px; color: var(--mute); padding: 6px 18px; }
+  .row > :first-child { text-align: left; }
+  .nm { font-weight: 600; font-size: 15px; } .un { display: block; font-size: 12.5px; color: var(--mute); font-weight: 400; }
+  .pr { font-weight: 700; font-size: 16px; } .chg { font-weight: 600; } .per { font-size: 13.5px; }
+  .spark { width: 110px; height: 32px; display: block; }
+  .none { color: var(--mute); font-size: 12px; text-align: center; }
+
+  .detail { border-top: 1px solid var(--line); padding: 14px 18px 16px; background: var(--bg); }
+  .dbar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; font-size: 13px; color: var(--sub); }
+  .rng button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 12px; margin-right: 4px; }
+  .rng button[aria-pressed=true] { background: #1f5eff; color: #fff; border-color: #1f5eff; }
+  .plot { position: relative; height: 230px; margin-top: 10px; }
+  .plot svg { width: 100%; height: 100%; display: block; touch-action: pan-y; }
+  .plot text { font-size: 12px; fill: var(--mute); }
+  .tip { position: absolute; top: 0; pointer-events: none; background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+    padding: 5px 9px; font-size: 13px; white-space: nowrap; }
+  .empty { text-align: center; color: var(--mute); padding: 40px 0; }
+  footer { color: var(--mute); font-size: 13px; line-height: 1.6; padding-top: 8px; }
+
+  @media (max-width: 860px) {
+    .row { grid-template-columns: minmax(0, 1fr) 84px 104px; gap: 10px; padding: 10px 14px; }
+    .row.head, .per { display: none; }
+    .spark { width: 84px; }
+    .pr { grid-column: 3; grid-row: 1; align-self: end; } .chg { grid-column: 3; grid-row: 2; font-size: 14px; }
+    .row { row-gap: 0; } .row > :first-child, .row > :nth-child(2) { grid-row: 1 / 3; }
+    .row > :nth-child(2) { grid-column: 2; }
+    .wrap { padding: 0 14px 40px; } h1 { font-size: 22px; }
+    #tabs { flex: 1 1 100%; } #tabs button { flex: 1; padding: 10px 4px; }
+    .group > div:first-child { padding: 14px 14px 10px; }
+  }
+  @media (max-width: 520px) { #movers { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<section id="lock">
+  <form id="lockForm">
+    <h1>승도리 데이터 대시보드</h1>
+    <p>비밀번호를 입력하세요</p>
+    <input type="password" id="pw" aria-label="비밀번호" placeholder="비밀번호" autocomplete="current-password" autofocus required>
+    <label><input type="checkbox" id="remember"> 이 기기에서 기억하기</label>
+    <button id="unlockBtn" type="submit">열기</button>
+    <div id="err" role="alert"></div>
+  </form>
+</section>
+
+<div class="wrap" id="app" hidden>
+  <header>
+    <div><h1>승도리 데이터 대시보드</h1><div id="meta"></div></div>
+    <button id="logout">잠그기</button>
+  </header>
+  <div class="bar">
+    <div id="tabs" role="tablist"></div>
+    <input id="q" type="search" aria-label="품목 검색" placeholder="품목 검색 (전체 분류)">
+  </div>
+  <div id="movers"></div>
+  <main id="main"></main>
+  <footer>
+    선물·지수·주가는 Yahoo Finance 지연 시세, ‘월평균’ 품목은 FRED(IMF), 메모리 가격은
+    <a href="https://www.trendforce.com/price">TrendForce</a> 자료입니다.<br>
+    등락률은 일별 품목은 전일 대비, 월평균 품목은 전월 대비, 메모리는 직전 발표 대비이며, 출처의 전일 기준이 불확실하면 –로 표시합니다.
+    1주·1개월·1년 변동과 차트는 종가 기준이며, 선물은 월물 교체 때문에 현재가와 차이가 날 수 있습니다.
+    참고용 자료로, 매매 판단의 근거로 쓰기에는 적합하지 않습니다.
+  </footer>
+</div>
+
+<script>
+(() => {
+  const KEY = "dorydash_pw", $ = (s) => document.querySelector(s);
+  let data, items = {}, tab, open = null, range = 365;
+
+  // ---------- 잠금 ----------
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function decrypt(p, pw) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(p.salt), iterations: p.iter, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(p.iv) }, key, b64(p.ct))));
+  }
+  async function unlock(pw, remember) {
+    let r;
+    try { r = await fetch("data/prices.enc.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw 0; r = await r.json(); }
+    catch { throw new Error("데이터를 불러오지 못했습니다. 잠시 후 다시 시도하세요."); }
+    try { data = await decrypt(r, pw); } catch { throw Object.assign(new Error("비밀번호가 올바르지 않습니다."), { bad: 1 }); }
+    try { (remember ? localStorage : sessionStorage).setItem(KEY, pw); } catch {}
+    data.categories.forEach((c) => c.groups.forEach((g) => g.items.forEach((i) => { i.cat = c.id; items[i.k] = i; })));
+    const h = location.hash.slice(1);
+    tab = data.categories.some((c) => c.id === h) ? h : data.categories[0].id;
+    $("#lock").hidden = true; $("#app").hidden = false;
+    const t = new Date(data.updated), fx = data.fx;
+    $("#meta").innerHTML = `업데이트 ${t.getMonth() + 1}월 ${t.getDate()}일 ${String(t.getHours()).padStart(2, 0)}:${String(t.getMinutes()).padStart(2, 0)}`
+      + (fx ? ` · 원/달러 ${fmt(fx.p)} ${chg(fx.c)}` : "");
+    render();
+  }
+  const store = (k) => { try { return localStorage.getItem(k) || sessionStorage.getItem(k); } catch { return null; } };
+  const forget = () => { try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); } catch {} };
+  $("#lockForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const b = $("#unlockBtn"); b.disabled = true; b.textContent = "확인 중…"; $("#err").textContent = "";
+    try { await unlock($("#pw").value, $("#remember").checked); $("#pw").value = ""; }
+    catch (x) { $("#err").textContent = x.message; $("#pw").select(); }
+    b.disabled = false; b.textContent = "열기";
+  });
+  $("#logout").addEventListener("click", () => { forget(); location.reload(); });
+
+  // ---------- 표시 형식 ----------
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  function fmt(v) {
+    const a = Math.abs(v), d = a >= 10000 ? 0 : a >= 20 ? 2 : 3;
+    return v.toLocaleString("ko-KR", { minimumFractionDigits: d === 3 ? 2 : d, maximumFractionDigits: d });
+  }
+  function chg(c) {
+    if (c == null) return `<span class="flat">–</span>`;
+    const k = c > 0 ? "up" : c < 0 ? "down" : "flat";
+    return `<span class="${k}">${{ up: "▲", down: "▼", flat: "" }[k]} ${Math.abs(c).toFixed(2)}%</span>`;
+  }
+  const ms = (d) => Date.parse(d + "T00:00:00Z");
+  // n일 전 종가 대비 변동. 그만큼 과거 자료가 없으면 null
+  function since(i, n) {
+    const h = i.h, last = h[h.length - 1], t = ms(last[0]) - n * 864e5;
+    if (i.f === "m" && n < 28 || ms(h[0][0]) > t + 5 * 864e5) return null;
+    let b = h[0];
+    for (const x of h) { if (ms(x[0]) <= t + (i.f === "m" ? 3 * 864e5 : 0)) b = x; else break; }
+    return b === last ? null : (last[1] / b[1] - 1) * 100;
+  }
+  function spark(i) {
+    const h = i.h.slice(i.f === "m" ? -13 : -250);
+    if (h.length < 3) return `<span class="none">이력 쌓는 중</span>`;
+    const v = h.map((x) => x[1]), lo = Math.min(...v), s = Math.max(...v) - lo || 1;
+    const pts = v.map((y, n) => `${(n / (v.length - 1) * 106 + 2).toFixed(1)},${(29 - (y - lo) / s * 26).toFixed(1)}`).join(" ");
+    return `<svg class="spark" viewBox="0 0 110 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--sub)" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+  }
+  const md = (d) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+  function basis(i) {
+    let s = i.f === "m" ? `${i.d.slice(0, 4)}.${+i.d.slice(5, 7)}월 평균` : i.f === "s" ? `${md(i.d)} 발표` : "";
+    return i.old ? (s ? s + " · " : "") + "갱신 지연" : s;
+  }
+
+  // ---------- 목록 ----------
+  function row(i) {
+    const b = basis(i), on = open === i.k;
+    return `<button class="row" data-k="${esc(i.k)}" aria-expanded="${on}">
+      <span class="nm">${esc(i.n)}<span class="un">${esc(i.u)}${b ? " · " + b : ""}</span></span>
+      <span>${spark(i)}</span><span class="pr">${fmt(i.p)}</span><span class="chg">${chg(i.c)}</span>
+      ${[7, 30, 364].map((n) => `<span class="per">${chg(since(i, n))}</span>`).join("")}
+    </button>${on ? detail(i) : ""}`;
+  }
+  function detail(i) {
+    const hl = i.hi != null ? ` · 고가 ${fmt(i.hi)} / 저가 ${fmt(i.lo)}` : "";
+    const body = i.h.length < 2
+      ? `<div class="empty">과거 가격은 오늘부터 쌓입니다. 다음 발표부터 차트가 그려집니다.</div>`
+      : `<div class="plot"></div>`;
+    return `<div class="detail"><div class="dbar"><span class="rng">${[[90, "3개월"], [180, "6개월"], [365, "1년"]].map(([n, t]) =>
+      `<button data-r="${n}" aria-pressed="${range === n}">${t}</button>`).join("")}</span><span>출처 ${esc(i.s)}${hl}</span></div>${body}</div>`;
+  }
+  function render() {
+    const q = $("#q").value.trim().toLowerCase();
+    $("#tabs").innerHTML = data.categories.map((c) =>
+      `<button role="tab" data-t="${c.id}" aria-selected="${!q && c.id === tab}">${esc(c.name)}</button>`).join("");
+    const cats = q ? data.categories : data.categories.filter((c) => c.id === tab);
+    const html = cats.flatMap((c) => c.groups.map((g) => {
+      const l = g.items.filter((i) => !q || (i.n + " " + g.name).toLowerCase().includes(q));
+      return l.length ? `<section class="group"><div><h2>${esc(g.name)}</h2><small>${q ? esc(c.name) : l.length + "개 품목"}</small></div>
+        <div class="row head"><span>품목</span><span style="text-align:center">1년 추이</span><span>현재가</span><span>등락률</span><span>1주</span><span>1개월</span><span>1년</span></div>
+        ${l.map(row).join("")}</section>` : "";
+    })).join("");
+    $("#main").innerHTML = html || `<div class="empty">‘${esc(q)}’ 품목이 없습니다.</div>`;
+    // 등락 상위: 비교 기준이 같은 품목끼리만 (반도체는 메모리 현물가, 나머지는 일별 시세)
+    const mv = $("#movers"); mv.hidden = !!q;
+    if (!q) {
+      const f = tab === "semi" ? "s" : "d";
+      const l = cats[0].groups.flatMap((g) => g.items.map((i) => ({ i, g: g.name })))
+        .filter((x) => x.i.f === f && x.i.c != null && (f === "d" || x.g.includes("현물"))).sort((a, b) => b.i.c - a.i.c);
+      const box = (t, a) => `<section><h2>${t}</h2>${a.map(({ i }) =>
+        `<button data-go="${esc(i.k)}"><span>${esc(i.n)}</span><b>${chg(i.c)}</b></button>`).join("") || `<span class="flat">해당 품목 없음</span>`}</section>`;
+      const w = f === "s" ? "메모리 현물가" : "일간";
+      mv.innerHTML = box(`${w} 상승 상위`, l.filter((x) => x.i.c > 0).slice(0, 3)) + box(`${w} 하락 상위`, l.filter((x) => x.i.c < 0).reverse().slice(0, 3));
+    }
+    draw();
+  }
+
+  // ---------- 상세 차트 ----------
+  function draw() {
+    const el = $(".plot"); if (!el || !open) return;
+    const i = items[open], end = ms(i.h[i.h.length - 1][0]);
+    let h = i.h.filter((x) => ms(x[0]) >= end - (range + 3) * 864e5);
+    if (h.length < 2) h = i.h.slice(-2);
+    const W = el.clientWidth, H = 230, L = 4, R = 66, T = 30, B = 24;
+    const v = h.map((x) => x[1]), t0 = ms(h[0][0]), t1 = ms(h[h.length - 1][0]);
+    let lo = Math.min(...v), hi = Math.max(...v); const p = (hi - lo) * .08 || hi * .02 || 1; lo -= p; hi += p;
+    const X = (d) => L + (ms(d) - t0) / (t1 - t0) * (W - L - R), Y = (y) => T + (hi - y) / (hi - lo) * (H - T - B);
+    const grid = [0, 1, 2, 3].map((n) => lo + p + (hi - lo - 2 * p) * n / 3).map((g) =>
+      `<line x1="${L}" x2="${W - R}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--line)"/><text x="${W - R + 8}" y="${Y(g) + 4}">${fmt(g)}</text>`).join("");
+    const lab = (d) => i.f === "m" ? `${d.slice(2, 4)}.${+d.slice(5, 7)}월` : `${d.slice(2, 4)}.${md(d)}`;
+    const mid = h[h.length >> 1][0];
+    el.innerHTML = `<svg role="img" aria-label="${esc(i.n)} 가격 추이">${grid}
+      <text x="${L}" y="${H - 5}">${lab(h[0][0])}</text>${h.length > 4 ? `<text x="${X(mid)}" y="${H - 5}" text-anchor="middle">${lab(mid)}</text>` : ""}
+      <text x="${W - R}" y="${H - 5}" text-anchor="end">${lab(h[h.length - 1][0])}</text>
+      <polyline points="${h.map((x) => X(x[0]).toFixed(1) + "," + Y(x[1]).toFixed(1)).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
+      <g class="cur" visibility="hidden"><line y1="${T}" y2="${H - B}" stroke="var(--mute)"/><circle r="4.5" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/></g></svg><div class="tip" hidden></div>`;
+    const cur = el.querySelector(".cur"), tip = el.querySelector(".tip");
+    el.onpointermove = (e) => {
+      const x = e.clientX - el.getBoundingClientRect().left;
+      const n = h.reduce((a, b) => Math.abs(X(b[0]) - x) < Math.abs(X(a[0]) - x) ? b : a), px = X(n[0]);
+      cur.setAttribute("visibility", "visible");
+      cur.firstChild.setAttribute("x1", px); cur.firstChild.setAttribute("x2", px);
+      cur.lastChild.setAttribute("cx", px); cur.lastChild.setAttribute("cy", Y(n[1]));
+      tip.hidden = false; tip.textContent = `${i.f === "m" ? n[0].slice(0, 7) : n[0]}  ${fmt(n[1])}`;
+      tip.style.left = Math.max(0, Math.min(px - tip.offsetWidth / 2, W - tip.offsetWidth)) + "px";
+    };
+    el.onpointerleave = () => { cur.setAttribute("visibility", "hidden"); tip.hidden = true; };
+  }
+
+  // ---------- 조작 ----------
+  const setTab = (t) => { tab = t; open = null; $("#q").value = ""; history.replaceState(null, "", "#" + t); render(); };
+  $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) { setTab(b.dataset.t); scrollTo(0, 0); } });
+  $("#q").addEventListener("input", () => { open = null; render(); });
+  const focusRow = (k) => { const r = [...document.querySelectorAll(".row[data-k]")].find((x) => x.dataset.k === k); r?.focus({ preventScroll: true }); return r; };
+  $("#main").addEventListener("click", (e) => {
+    const r = e.target.closest("[data-r]"), k = e.target.closest("[data-k]");
+    if (r) { range = +r.dataset.r; render(); $(`[data-r="${range}"]`)?.focus(); }
+    else if (k) { open = open === k.dataset.k ? null : k.dataset.k; render(); focusRow(k.dataset.k); }
+  });
+  $("#movers").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-go]"); if (!b) return;
+    open = b.dataset.go; render(); focusRow(open)?.scrollIntoView({ block: "center" });
+  });
+  addEventListener("resize", () => data && draw());
+
+  const saved = store(KEY);
+  if (saved) unlock(saved, (() => { try { return !!localStorage.getItem(KEY); } catch { return false; } })())
+    .catch((x) => { if (x.bad) forget(); $("#err").textContent = x.message; });
+})();
+</script>
+</body>
+</html>
