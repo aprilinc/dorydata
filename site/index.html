@@ -84,15 +84,25 @@
   .seg button { border: 0; background: none; padding: 8px 16px; border-radius: 7px; font-weight: 600; font-size: 14px; color: var(--sub); white-space: nowrap; }
   .seg button[aria-pressed=true] { background: var(--ink); color: var(--card); }
   .ibar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin: 8px 0 12px; }
-  #days { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 10px; margin-bottom: 4px; }
-  #days button { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 8px 12px; text-align: center; font-variant-numeric: tabular-nums; }
-  #days b { display: block; font-size: 15px; } #days small { font-size: 12.5px; white-space: nowrap; }
-  #days button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  #cal { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 14px; margin-bottom: 14px; }
+  .calhead { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 8px; }
+  .calhead h2 { min-width: 120px; text-align: center; }
+  .calhead button { border: 1px solid var(--line); background: none; border-radius: 8px; width: 40px; height: 36px; font-size: 18px; line-height: 1; }
+  .calhead button:disabled { opacity: .3; cursor: default; }
+  .calgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; font-variant-numeric: tabular-nums; }
+  .calgrid > * { border: 1px solid transparent; border-radius: 9px; background: none; padding: 5px 8px; text-align: left; min-height: 54px; font-size: 14px; color: var(--mute); }
+  .calgrid > .wd { min-height: 0; padding: 2px 8px; font-size: 12.5px; }
+  .calgrid button { background: var(--bg); border-color: var(--line); color: var(--ink); font-weight: 600; }
+  .calgrid button:hover { border-color: var(--accent); }
+  .calgrid button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+  .calgrid small { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 12.5px; font-weight: 600; margin-top: 2px; }
   .irow { display: grid; grid-template-columns: 52px minmax(0, 1.5fr) minmax(0, 1.4fr) 100px 84px 104px 104px; gap: 12px; align-items: center;
     border-top: 1px solid var(--line); padding: 10px 18px; font-variant-numeric: tabular-nums; color: inherit; text-decoration: none; }
   a.irow:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
   .irow.head { font-size: 12.5px; color: var(--mute); padding: 6px 18px; }
   .irow > :nth-child(n+4) { text-align: right; } .irow .nm, .irow .who { overflow-wrap: anywhere; } .irow .who { font-size: 14px; }
+  .callegend { display: none; margin: 8px 4px 0; font-size: 12.5px; color: var(--mute); text-align: right; }
+  .calgrid small i { font-style: normal; font-weight: 400; }
   .side { font-weight: 700; } .tag { border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; font-size: 12px; font-weight: 400; color: var(--sub); white-space: nowrap; }
   .more { display: block; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; padding: 13px; font-weight: 600; color: var(--accent); }
 
@@ -102,6 +112,10 @@
     .irow > .side { grid-row: 1 / 3; } .irow > .co { grid-column: 2; grid-row: 1; } .irow > .who { grid-column: 2; grid-row: 2; }
     .irow > .amt { grid-column: 3; grid-row: 1; } .irow > .qty { grid-column: 3; grid-row: 2; font-size: 13px; color: var(--sub); }
     .irow > .prc, .irow > .dt { display: none; }
+    #cal { padding: 10px 8px; } .calgrid { gap: 3px; } .calgrid > * { padding: 4px 5px; min-height: 58px; font-size: 13px; }
+    .calgrid > .wd { padding: 2px 5px; } .calgrid small { display: block; font-size: 12px; line-height: 1.35; margin: 0; } .calgrid small span { display: block; }
+    .calgrid small i { display: none; } .callegend { display: block; }
+    #ilist h2 { white-space: nowrap; }
     .row { grid-template-columns: minmax(0, 1fr) 84px 104px; gap: 10px; padding: 10px 14px; }
     .row.head, .per { display: none; }
     .spark { width: 84px; }
@@ -159,7 +173,7 @@
   const KEY = "dorydash_pw", $ = (s) => document.querySelector(s);
   let data, items = {}, tab, open = null, range = 365;
   const INS = "insider";
-  let pass, ins = null, market = "kr", side = "", day = {}, shown = 50, req = 0;
+  let pass, ins = null, market = "kr", side = "", day = {}, month = {}, shown = 50, req = 0;
   const dayCache = {}, keys = {};
 
   // ---------- 잠금 ----------
@@ -294,6 +308,25 @@
     : `https://www.sec.gov/Archives/edgar/data/${encodeURIComponent(r.cik)}/${r.id.replace(/-/g, "")}/${encodeURIComponent(r.id)}-index.htm`;
   const press = (list, cur, attr) => `<span class="seg">${list.map(([v, n]) => `<button data-${attr}="${v}" aria-pressed="${v === cur}">${n}</button>`).join("")}</span>`;
 
+  // 월별 달력. 공시가 있는 날만 누를 수 있다
+  function calendar(days, cur) {
+    const by = Object.fromEntries(days.map((d) => [d.d, d]));
+    const last = days[0].d.slice(0, 7), first = days[days.length - 1].d.slice(0, 7);
+    let mo = month[market] || cur.d.slice(0, 7);
+    if (mo < first) mo = first; if (mo > last) mo = last;
+    month[market] = mo;
+    const [y, m] = mo.split("-").map(Number), pad = (n) => String(n).padStart(2, "0");
+    const move = (n) => { const x = new Date(Date.UTC(y, m - 1 + n, 1)); return `${x.getUTCFullYear()}-${pad(x.getUTCMonth() + 1)}`; };
+    const lead = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), len = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    let cells = [..."일월화수목금토"].map((w) => `<span class="wd">${w}</span>`).join("") + "<span></span>".repeat(lead);
+    for (let n = 1; n <= len; n++) {
+      const d = by[`${mo}-${pad(n)}`];
+      cells += d ? `<button data-d="${d.d}" aria-pressed="${d === cur}" aria-label="${m}월 ${n}일, 매수 ${d.b}건, 매도 ${d.s}건">${n}<small><span class="up"><i>매수 </i>${d.b}</span><span class="down"><i>매도 </i>${d.s}</span></small></button>`
+        : `<span>${n}</span>`;
+    }
+    return `<section id="cal"><div class="calhead"><button data-cal="${move(-1)}" aria-label="이전 달"${mo <= first ? " disabled" : ""}>‹</button>
+      <h2>${y}년 ${m}월</h2><button data-cal="${move(1)}" aria-label="다음 달"${mo >= last ? " disabled" : ""}>›</button></div><div class="calgrid">${cells}</div><p class="callegend"><span class="up">빨강 매수</span> · <span class="down">파랑 매도</span> 건수</p></section>`;
+  }
   async function renderIns(q) {
     const my = ++req, stale = () => my !== req || tab !== INS;
     const main = $("#main");
@@ -309,12 +342,7 @@
       return;
     }
     const cur = days.find((d) => d.d === day[market]) || days[0]; day[market] = cur.d;
-    const left = $("#days")?.dataset.m === market ? $("#days").scrollLeft : null;
-    const wd = (d) => "일월화수목금토"[new Date(d + "T00:00:00Z").getUTCDay()];
-    main.innerHTML = bar + `<div id="days" data-m="${market}">${days.map((d) =>
-      `<button data-d="${d.d}" aria-pressed="${d === cur}"><b>${md(d.d)} (${wd(d.d)})</b><small><span class="up">매수 ${d.b}</span> · <span class="down">매도 ${d.s}</span></small></button>`).join("")}</div>
-      <section class="group" id="ilist"><div class="empty">불러오는 중…</div></section>`;
-    if (left != null) $("#days").scrollLeft = left; else $("#days [aria-pressed=true]").scrollIntoView({ block: "nearest", inline: "center" });
+    main.innerHTML = bar + calendar(days, cur) + `<section class="group" id="ilist"><div class="empty">불러오는 중…</div></section>`;
     const name = `${market}-${cur.d}`;
     let rows;
     try { rows = (await (dayCache[name] ||= load(name))).rows; }
@@ -379,11 +407,18 @@
   $("#main").addEventListener("click", (e) => {
     if (tab === INS) {
       const b = e.target.closest("button"); if (!b) return;
-      const { m, s, d } = b.dataset;
+      const { m, s, d, cal } = b.dataset;
+      if (cal) {   // 달만 넘기고 아래 목록은 그대로 둔다
+        const label = b.getAttribute("aria-label"), days = ins[market].days.filter((x) => x.n);
+        month[market] = cal;
+        $("#cal").outerHTML = calendar(days, days.find((x) => x.d === day[market]));
+        $(`#cal [aria-label="${label}"]`)?.focus({ preventScroll: true });
+        return;
+      }
       if ("more" in b.dataset) shown += 100; else shown = 50;
       if (m) market = m; if (s != null) side = s; if (d) day[market] = d;
       render();
-      $(m ? `[data-m="${m}"][aria-pressed]` : d ? `[data-d="${d}"]` : s != null ? `[data-s="${s}"]` : "#none")?.focus({ preventScroll: true });
+      $(m ? `[data-m="${m}"]` : d ? `[data-d="${d}"]` : s != null ? `[data-s="${s}"]` : "#none")?.focus({ preventScroll: true });
       return;
     }
     const r = e.target.closest("[data-r]"), k = e.target.closest("[data-k]");
