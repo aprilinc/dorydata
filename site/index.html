@@ -80,7 +80,28 @@
   .empty { text-align: center; color: var(--mute); padding: 40px 0; }
   footer { color: var(--mute); font-size: 13px; line-height: 1.6; padding-top: 8px; }
 
+  .seg { display: inline-flex; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: none; padding: 8px 16px; border-radius: 7px; font-weight: 600; font-size: 14px; color: var(--sub); white-space: nowrap; }
+  .seg button[aria-pressed=true] { background: var(--ink); color: var(--card); }
+  .ibar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin: 8px 0 12px; }
+  #days { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 10px; margin-bottom: 4px; }
+  #days button { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 8px 12px; text-align: center; font-variant-numeric: tabular-nums; }
+  #days b { display: block; font-size: 15px; } #days small { font-size: 12.5px; white-space: nowrap; }
+  #days button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .irow { display: grid; grid-template-columns: 52px minmax(0, 1.5fr) minmax(0, 1.4fr) 100px 84px 104px 104px; gap: 12px; align-items: center;
+    border-top: 1px solid var(--line); padding: 10px 18px; font-variant-numeric: tabular-nums; color: inherit; text-decoration: none; }
+  a.irow:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  .irow.head { font-size: 12.5px; color: var(--mute); padding: 6px 18px; }
+  .irow > :nth-child(n+4) { text-align: right; } .irow .nm, .irow .who { overflow-wrap: anywhere; } .irow .who { font-size: 14px; }
+  .side { font-weight: 700; } .tag { border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; font-size: 12px; font-weight: 400; color: var(--sub); white-space: nowrap; }
+  .more { display: block; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; padding: 13px; font-weight: 600; color: var(--accent); }
+
   @media (max-width: 860px) {
+    .irow { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 2px 10px; padding: 11px 14px; }
+    .irow.head { display: none; }
+    .irow > .side { grid-row: 1 / 3; } .irow > .co { grid-column: 2; grid-row: 1; } .irow > .who { grid-column: 2; grid-row: 2; }
+    .irow > .amt { grid-column: 3; grid-row: 1; } .irow > .qty { grid-column: 3; grid-row: 2; font-size: 13px; color: var(--sub); }
+    .irow > .prc, .irow > .dt { display: none; }
     .row { grid-template-columns: minmax(0, 1fr) 84px 104px; gap: 10px; padding: 10px 14px; }
     .row.head, .per { display: none; }
     .spark { width: 84px; }
@@ -88,7 +109,7 @@
     .row { row-gap: 0; } .row > :first-child, .row > :nth-child(2) { grid-row: 1 / 3; }
     .row > :nth-child(2) { grid-column: 2; }
     .wrap { padding: 0 14px 40px; } h1 { font-size: 22px; }
-    #tabs { flex: 1 1 100%; } #tabs button { flex: 1; padding: 10px 4px; }
+    #tabs { flex: 1 1 100%; } #tabs button { flex: 1 1 auto; padding: 10px 4px; font-size: 15px; }
     .group > div:first-child { padding: 14px 14px 10px; }
   }
   @media (max-width: 520px) { #movers { grid-template-columns: 1fr; } }
@@ -118,7 +139,13 @@
   </div>
   <div id="movers"></div>
   <main id="main"></main>
-  <footer>
+  <footer id="footIns" hidden>
+    한국은 <a href="https://dart.fss.or.kr">금융감독원 DART</a>의 임원·주요주주 소유상황보고서, 미국은 <a href="https://www.sec.gov/search-filings">SEC EDGAR</a>의 Form 4 자료입니다.
+    날짜는 거래일이 아니라 <b>공시일</b>입니다(미국은 현지 날짜).<br>
+    사고판 거래만 모았고 증여·상속·스톡옵션·합병 등은 제외했습니다. 단가는 한 공시 안의 평균이며, 합계에는 정정 공시와 단가가 없는 거래가 빠져 있습니다.
+    신고자가 잘못 적은 단가도 그대로 나올 수 있으니 이상한 금액은 줄을 눌러 원문을 확인하세요. 참고용 자료로, 매매 판단의 근거로 쓰기에는 적합하지 않습니다.
+  </footer>
+  <footer id="foot">
     선물·지수·주가는 Yahoo Finance 지연 시세, ‘월평균’ 품목은 FRED(IMF), 메모리 가격은
     <a href="https://www.trendforce.com/price">TrendForce</a> 자료입니다.<br>
     등락률은 일별 품목은 전일 대비, 월평균 품목은 전월 대비, 메모리는 직전 발표 대비이며, 출처의 전일 기준이 불확실하면 –로 표시합니다.
@@ -131,24 +158,31 @@
 (() => {
   const KEY = "dorydash_pw", $ = (s) => document.querySelector(s);
   let data, items = {}, tab, open = null, range = 365;
+  const INS = "insider";
+  let pass, ins = null, market = "kr", side = "", day = {}, shown = 50, req = 0;
+  const dayCache = {}, keys = {};
 
   // ---------- 잠금 ----------
   const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-  async function decrypt(p, pw) {
+  async function makeKey(p, pw) {
     const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
-    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(p.salt), iterations: p.iter, hash: "SHA-256" },
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(p.salt), iterations: p.iter, hash: "SHA-256" },
       base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  }
+  async function decrypt(p, pw) {
+    const key = await (keys[p.salt] ||= makeKey(p, pw)).catch((e) => { delete keys[p.salt]; throw e; });
     return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(p.iv) }, key, b64(p.ct))));
   }
   async function unlock(pw, remember) {
     let r;
     try { r = await fetch("data/prices.enc.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw 0; r = await r.json(); }
     catch { throw new Error("데이터를 불러오지 못했습니다. 잠시 후 다시 시도하세요."); }
-    try { data = await decrypt(r, pw); } catch { throw Object.assign(new Error("비밀번호가 올바르지 않습니다."), { bad: 1 }); }
+    try { data = await decrypt(r, pw); } catch { delete keys[r.salt]; throw Object.assign(new Error("비밀번호가 올바르지 않습니다."), { bad: 1 }); }
+    pass = pw;
     try { (remember ? localStorage : sessionStorage).setItem(KEY, pw); } catch {}
     data.categories.forEach((c) => c.groups.forEach((g) => g.items.forEach((i) => { i.cat = c.id; items[i.k] = i; })));
     const h = location.hash.slice(1);
-    tab = data.categories.some((c) => c.id === h) ? h : data.categories[0].id;
+    tab = h === INS || data.categories.some((c) => c.id === h) ? h : data.categories[0].id;
     $("#lock").hidden = true; $("#app").hidden = false;
     const t = new Date(data.updated), fx = data.fx;
     $("#meta").innerHTML = `업데이트 ${t.getMonth() + 1}월 ${t.getDate()}일 ${String(t.getHours()).padStart(2, 0)}:${String(t.getMinutes()).padStart(2, 0)}`
@@ -217,9 +251,12 @@
       `<button data-r="${n}" aria-pressed="${range === n}">${t}</button>`).join("")}</span><span>출처 ${esc(i.s)}${hl}</span></div>${body}</div>`;
   }
   function render() {
-    const q = $("#q").value.trim().toLowerCase();
-    $("#tabs").innerHTML = data.categories.map((c) =>
-      `<button role="tab" data-t="${c.id}" aria-selected="${!q && c.id === tab}">${esc(c.name)}</button>`).join("");
+    const q = $("#q").value.trim().toLowerCase(), isIns = tab === INS;
+    $("#tabs").innerHTML = [...data.categories, { id: INS, name: "내부자매매" }].map((c) =>
+      `<button role="tab" data-t="${c.id}" aria-selected="${(isIns || !q) && c.id === tab}">${esc(c.name)}</button>`).join("");
+    $("#q").placeholder = isIns ? "이 날짜에서 종목·이름 검색" : "품목 검색 (전체 분류)";
+    $("#footIns").hidden = !isIns; $("#foot").hidden = isIns;
+    if (isIns) { $("#movers").hidden = true; return renderIns(q); }
     const cats = q ? data.categories : data.categories.filter((c) => c.id === tab);
     const html = cats.flatMap((c) => c.groups.map((g) => {
       const l = g.items.filter((i) => !q || (i.n + " " + g.name).toLowerCase().includes(q));
@@ -240,6 +277,66 @@
       mv.innerHTML = box(`${w} 상승 상위`, l.filter((x) => x.i.c > 0).slice(0, 3)) + box(`${w} 하락 상위`, l.filter((x) => x.i.c < 0).reverse().slice(0, 3));
     }
     draw();
+  }
+
+  // ---------- 내부자매매 ----------
+  async function load(name) {
+    const r = await fetch(`data/insider/${name}.enc.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    return decrypt(await r.json(), pass);
+  }
+  // 금액·수량은 만/억 단위로 줄여 표시
+  const short = (v) => { const [n, u] = v >= 1e8 ? [v / 1e8, "억"] : v >= 1e4 ? [v / 1e4, "만"] : [v, ""];
+    return n.toLocaleString("ko-KR", { maximumFractionDigits: u && n < 100 ? 1 : 0 }) + u; };
+  const money = (v, m) => v == null ? "–" : m === "kr" ? short(v) + "원" : short(v) + "달러";
+  const unit = (v, m) => v == null ? "–" : m === "kr" ? Math.round(v).toLocaleString("ko-KR") + "원" : "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const srcUrl = (r) => market === "kr" ? `https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${encodeURIComponent(r.id)}`
+    : `https://www.sec.gov/Archives/edgar/data/${encodeURIComponent(r.cik)}/${r.id.replace(/-/g, "")}/${encodeURIComponent(r.id)}-index.htm`;
+  const press = (list, cur, attr) => `<span class="seg">${list.map(([v, n]) => `<button data-${attr}="${v}" aria-pressed="${v === cur}">${n}</button>`).join("")}</span>`;
+
+  async function renderIns(q) {
+    const my = ++req, stale = () => my !== req || tab !== INS;
+    const main = $("#main");
+    if (!ins) {
+      main.innerHTML = `<div class="empty">불러오는 중…</div>`;
+      try { const x = await load("index"); if (stale()) { ins = x; return; } ins = x; }
+      catch (e) { if (!stale()) main.innerHTML = `<div class="empty">${e.message === "404" ? "아직 수집된 내부자매매 자료가 없습니다." : "내부자매매 자료를 불러오지 못했습니다. 새로고침해 주세요."}</div>`; return; }
+    }
+    const m = ins[market], days = m.days.filter((d) => d.n);
+    const bar = `<div class="ibar">${press([["kr", "한국"], ["us", "미국"]], market, "m")}${press([["", "전체"], ["b", "매수"], ["s", "매도"]], side, "s")}</div>`;
+    if (!days.length) {
+      main.innerHTML = bar + `<div class="empty">${m.err === "연결 전" ? (market === "kr" ? "DART 인증키를 등록하면 다음 업데이트부터 표시됩니다." : "SEC 연락처를 등록하면 다음 업데이트부터 표시됩니다.") : "아직 수집된 자료가 없습니다."}</div>`;
+      return;
+    }
+    const cur = days.find((d) => d.d === day[market]) || days[0]; day[market] = cur.d;
+    const left = $("#days")?.dataset.m === market ? $("#days").scrollLeft : null;
+    const wd = (d) => "일월화수목금토"[new Date(d + "T00:00:00Z").getUTCDay()];
+    main.innerHTML = bar + `<div id="days" data-m="${market}">${days.map((d) =>
+      `<button data-d="${d.d}" aria-pressed="${d === cur}"><b>${md(d.d)} (${wd(d.d)})</b><small><span class="up">매수 ${d.b}</span> · <span class="down">매도 ${d.s}</span></small></button>`).join("")}</div>
+      <section class="group" id="ilist"><div class="empty">불러오는 중…</div></section>`;
+    if (left != null) $("#days").scrollLeft = left; else $("#days [aria-pressed=true]").scrollIntoView({ block: "nearest", inline: "center" });
+    const name = `${market}-${cur.d}`;
+    let rows;
+    try { rows = (await (dayCache[name] ||= load(name))).rows; }
+    catch { delete dayCache[name]; if (!stale()) $("#ilist").innerHTML = `<div class="empty">이 날짜를 불러오지 못했습니다. 다시 눌러 주세요.</div>`; return; }
+    if (stale()) return;
+    const l = rows.filter((r) => (!side || r.s === side) && (!q || `${r.co} ${r.tk} ${r.nm}`.toLowerCase().includes(q))).sort((a, b) => (b.a || 0) - (a.a || 0));
+    const note = [cur.fin ? "" : "수집 중인 날짜", m.err === "갱신 지연" ? m.err : ""].filter(Boolean).join(" · ");
+    $("#ilist").innerHTML = `<div><h2>${cur.d.slice(0, 4)}년 ${+cur.d.slice(5, 7)}월 ${+cur.d.slice(8)}일 공시${note ? ` <span class="tag">${note}</span>` : ""}</h2>
+        <small>매수 <b class="up">${money(cur.ba, market)}</b> · 매도 <b class="down">${money(cur.sa, market)}</b></small></div>
+      ${l.length ? `<div class="irow head"><span>구분</span><span>종목</span><span>내부자</span><span>금액</span><span>수량</span><span>평균단가</span><span>거래일</span></div>` : `<div class="empty">해당하는 거래가 없습니다.</div>`}
+      ${l.slice(0, shown).map(irow).join("")}${l.length > shown ? `<button class="more" data-more>더 보기 (${l.length - shown}건 남음)</button>` : ""}`;
+  }
+  function irow(r) {
+    const sub = [r.tk, r.mk, r.k].filter(Boolean).map(esc).join(" · ");
+    const who = [r.ro, r.rt != null ? `보유 ${r.rt}%` : ""].filter(Boolean).map(esc).join(" · ");
+    const tags = (r.am ? ` <span class="tag">정정</span>` : "") + (r.pl ? ` <span class="tag" title="미리 신고한 거래계획에 따른 거래">사전계획</span>` : "");
+    const dt = r.d1 ? md(r.d1) + (r.d2 !== r.d1 ? `~${md(r.d2)}` : "") : "–";
+    return `<a class="irow" href="${srcUrl(r)}" target="_blank" rel="noopener noreferrer">
+      <span class="side ${r.s === "b" ? "up" : "down"}">${r.s === "b" ? "매수" : "매도"}</span>
+      <span class="co"><span class="nm">${esc(r.co)}</span>${tags}<span class="un">${sub}</span></span>
+      <span class="who">${esc(r.nm)}<span class="un">${who}</span></span>
+      <b class="amt">${money(r.a, market)}</b><span class="qty">${short(r.q)}주</span><span class="prc">${unit(r.p, market)}</span><span class="dt">${dt}</span></a>`;
   }
 
   // ---------- 상세 차트 ----------
@@ -275,11 +372,20 @@
   }
 
   // ---------- 조작 ----------
-  const setTab = (t) => { tab = t; open = null; $("#q").value = ""; history.replaceState(null, "", "#" + t); render(); };
+  const setTab = (t) => { tab = t; open = null; shown = 50; $("#q").value = ""; history.replaceState(null, "", "#" + t); render(); };
   $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) { setTab(b.dataset.t); scrollTo(0, 0); } });
-  $("#q").addEventListener("input", () => { open = null; render(); });
+  $("#q").addEventListener("input", () => { open = null; shown = 50; render(); });
   const focusRow = (k) => { const r = [...document.querySelectorAll(".row[data-k]")].find((x) => x.dataset.k === k); r?.focus({ preventScroll: true }); return r; };
   $("#main").addEventListener("click", (e) => {
+    if (tab === INS) {
+      const b = e.target.closest("button"); if (!b) return;
+      const { m, s, d } = b.dataset;
+      if ("more" in b.dataset) shown += 100; else shown = 50;
+      if (m) market = m; if (s != null) side = s; if (d) day[market] = d;
+      render();
+      $(m ? `[data-m="${m}"][aria-pressed]` : d ? `[data-d="${d}"]` : s != null ? `[data-s="${s}"]` : "#none")?.focus({ preventScroll: true });
+      return;
+    }
     const r = e.target.closest("[data-r]"), k = e.target.closest("[data-k]");
     if (r) { range = +r.dataset.r; render(); $(`[data-r="${range}"]`)?.focus(); }
     else if (k) { open = open === k.dataset.k ? null : k.dataset.k; render(); focusRow(k.dataset.k); }
