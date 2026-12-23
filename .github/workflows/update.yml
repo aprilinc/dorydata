@@ -2,8 +2,9 @@ name: 승도리 데이터 대시보드 업데이트
 
 on:
   schedule:
-    # 한국시간 07:10 / 12:10 / 16:10 / 20:10 (UTC 기준으로 적음)
-    - cron: "10 3,7,11,22 * * *"
+    # 한국시간 07:10 / 12:40 / 16:10 / 20:10 (UTC 기준으로 적음)
+    - cron: "10 7,11,22 * * *"
+    - cron: "40 3 * * *"  # 미국 SEC 하루치 목록이 낮 12시 10분쯤 나옴
   workflow_dispatch:
   push:
     branches: [main]
@@ -20,7 +21,7 @@ concurrency:
 jobs:
   build-deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -42,6 +43,15 @@ jobs:
           DASH_PASSWORD: ${{ secrets.DASH_PASSWORD || secrets.DASH_PASSWOR }}  # 저장소에는 DASH_PASSWOR 로 등록되어 있음
           PREV_BASE: ${{ steps.pages.outputs.base_url }}
         run: python scripts/fetch_prices.py
+
+      - name: 내부자매매 수집 및 암호화
+        env:
+          DASH_PASSWORD: ${{ secrets.DASH_PASSWORD || secrets.DASH_PASSWOR }}
+          PREV_BASE: ${{ steps.pages.outputs.base_url }}
+          DART_API_KEY: ${{ secrets.DART_API_KEY || secrets.DART_API }}  # 저장소에는 DART_API 로 등록되어 있음
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}  # SEC 가 요구하는 연락처 이메일
+          INSIDER_MINUTES: "10"
+        run: python scripts/fetch_insider.py
 
       - uses: actions/upload-pages-artifact@v3
         with:
